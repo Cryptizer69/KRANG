@@ -1,5 +1,5 @@
 {
-  "description": "A local workspace for Claude, Codex, Gemini and local models. Live file edits, agent handoffs, cross-model reviews and a mobile web app.",
+  "description": "A local workspace for Claude, Codex, Gemini and local models, built around your Obsidian vault or Git repo. Live file edits, Git undo, cross-model reviews and a mobile web app.",
   "topics": [
     "ai-agents",
     "self-hosted",
@@ -10,6 +10,9 @@
     "ollama",
     "python",
     "vanilla-javascript",
-    "pwa"
+    "pwa",
+    "obsidian",
+    "markdown",
+    "git"
   ]
 }
