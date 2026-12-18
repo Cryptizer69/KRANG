@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#140612" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Krang" />
+  <title>Krang</title>
+  <link rel="icon" type="image/svg+xml" href="/static/favicon.svg?v=12" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png?v=12" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png?v=12" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/apple-touch-icon.png?v=12" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="stylesheet" href="/static/style.css?v=69" />
+
+  <script>
+    try {
+      const v = JSON.parse(localStorage.getItem("krang_theme_vars") || localStorage.getItem("brainui_theme_vars") || "null");
+      if (v && typeof v === "object") {
+        const r = document.documentElement.style;
+        for (const k in v) r.setProperty(k, v[k]);
+        if (v["--bg"]) {
+          const m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute("content", v["--bg"]);
+        }
+      }
+    } catch (_) {}
+  </script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-left">
+          <img src="/static/krang-logo.svg?v=12" alt="Krang" />
+          <div class="brand-text">
+            <span class="brand-title">KRANG</span>
+            <span class="brand-sub">Humans in Control</span>
+          </div>
+        </div>
+        <div class="brand-actions">
+          <button class="btn-search" id="btn-search" type="button" title="Search chats &amp; workspace (⌘K)">
+            🔍 <span class="kbd">⌘K</span>
+          </button>
+          <button class="btn-brand-gear" id="btn-settings" type="button" title="Settings (theme & AI Code Guard)" aria-label="Settings"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+        </div>
+      </div>
+
+      <div class="new-chat-box">
+        <div class="engine-pills" id="engine-pills" role="tablist" aria-label="Choose engine">
+          <button class="engine-pill active" data-engine="claude" type="button">
+            <span class="dot claude"></span>Claude
+          </button>
+          <button class="engine-pill" data-engine="gemini" type="button">
+            <span class="dot gemini"></span>Gemini
+          </button>
+          <button class="engine-pill" data-engine="codex" type="button">
+            <span class="dot codex"></span>Codex
+          </button>
+        </div>
+        <button class="btn-new" id="btn-new" type="button">+ New chat</button>
+      </div>
+
+      <div class="topic-bar" id="topic-bar">
+        <select class="topic-filter-select" id="topic-filter-select" title="Filter chats by folder/topic"></select>
+      </div>
+      <div class="conv-list" id="conv-list"></div>
+
+      <div class="sidebar-footer">
+        <span id="vault-status">git: …</span>
+        <span id="app-meta">v0.4</span>
+      </div>
+    </aside>
+    <div class="sidebar-resizer" id="sidebar-resizer" title="Drag to resize the chat list"></div>
+
+    <div class="workspace">
+      <main class="main">
+        <header class="topbar">
+          <div class="topbar-row topbar-row-primary">
+            <div class="topbar-primary-left">
+              <button class="btn-icon mobile-menu-btn" id="btn-menu" type="button" aria-label="Menu">☰</button>
+              <div class="title-group" id="title-group">
+                <span class="active-title" id="active-title" title="Double-click to rename">Krang</span>
+                <button class="title-action" id="btn-rename" type="button" title="Rename chat" style="display:none">✎</button>
+                <button class="title-action" id="btn-export-md" type="button" title="Export chat as Markdown" style="display:none">⬇</button>
+              </div>
+            </div>
+            <div class="topbar-primary-right">
+              <span class="limit-batteries" id="limit-batteries"></span>
+              <button class="btn-icon" id="btn-artifact" type="button" title="Workspace files & checklists panel">📁 Files</button>
+              <button class="btn-icon btn-gear mobile-settings-btn" id="btn-settings-mobile" type="button" title="Settings (theme & AI Code Guard)" aria-label="Settings"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+            </div>
+          </div>
+          <div class="topbar-row topbar-row-controls">
+            <div class="topbar-left">
+              <span class="engine-badge" id="engine-badge"><span class="dot claude"></span>Claude</span>
+              <span class="topbar-sep">/</span>
+              <select class="select-pill" id="model-select" title="Select model"></select>
+              <span class="topbar-sep topbar-sep-topic">/</span>
+              <select class="select-pill" id="topic-select" title="Chat topic"></select>
+            </div>
+            <div class="topbar-right">
+              <button class="btn-icon" id="btn-verbosity" type="button" title="Response style: click to cycle (Concise / Normal / Deep)">⚡ Concise</button>
+              <button class="btn-icon" id="btn-review" type="button">🛡 Auto on</button>
+            </div>
+          </div>
+        </header>
+
+        <div class="update-banner" id="update-banner" style="display:none">
+          <span>🔄 New version of Krang available</span>
+          <button class="btn-reload" id="btn-reload-ui" type="button">Reload</button>
+        </div>
+
+        <section class="messages" id="messages"></section>
+
+        <footer class="composer-wrap">
+          <button class="scroll-bottom-btn" id="btn-scroll-bottom" type="button" title="Scroll to bottom">↓</button>
+          <div class="suggestions-bar" id="suggestions-bar"></div>
+          <div class="composer-inner">
+            <div class="reply-bar" id="reply-bar" style="display:none"></div>
+            <div class="queued-bar" id="queued-bar"></div>
+            <div class="pending-pastes" id="pending-pastes"></div>
+            <div class="pending-atts" id="pending-atts"></div>
+            <div class="pinned-ctx-bar" id="pinned-ctx-bar" style="display:none"></div>
+            <div class="playbook-bar" id="active-playbook-bar" style="display:none"></div>
+            <div class="autocomplete-hint" id="autocomplete-hint" title="Press Tab to complete">
+              <span id="autocomplete-text"></span>
+              <span class="kbd">Tab ⇥</span>
+            </div>
+            <div class="ws-picker" id="ws-picker" style="display:none"></div>
+            <div class="playbook-picker" id="playbook-picker" style="display:none"></div>
+            <div class="composer-row">
+              <button class="btn-attach" id="btn-attach" type="button" title="Attach screenshot or file">📎</button>
+              <button class="btn-attach" id="btn-attach-ws" type="button" title="Attach workspace file (@file)">@</button>
+              <button class="btn-attach" id="btn-playbook" type="button" title="Select task playbook / preset">📋</button>
+              <input type="file" id="file-input" multiple hidden />
+              <textarea id="input" rows="1" placeholder="Ask a question, use @file, or paste a screenshot with ⌘V…"></textarea>
+              <button class="btn-send" id="btn-send" type="button">Send</button>
+              <button class="btn-stop" id="btn-stop" type="button" style="display:none" title="Stop (Esc: cancel turn and edit prompt)">Stop</button>
+            </div>
+          </div>
+          <div class="composer-hint">
+            <span>Enter = send · Shift+Enter = newline · ⌘V = screenshot · ⌘K = search</span>
+          </div>
+        </footer>
+      </main>
+
+      <div class="resizer" id="resizer" title="Drag to resize"></div>
+
+      <aside class="artifact-pane" id="artifact-pane" aria-label="Live artifact and snippets">
+        <div class="art-tabs" id="art-tabs"></div>
+        <div class="art-head">
+          <div class="art-path-wrap">
+            <div class="art-path-left">
+              <span class="art-path" id="art-path">No file selected</span>
+              <span class="live-pill" id="art-live-pill">● Live updated</span>
+            </div>
+            <button class="btn-icon art-close-btn" id="art-close-btn" type="button" title="Close pane">✕</button>
+          </div>
+          <div class="art-actions">
+            <button class="btn-icon" id="art-tree-btn" type="button" title="Browse workspace files">🌲 Tree</button>
+            <button class="btn-icon" id="art-pin-ctx-btn" type="button" style="display:none" title="Pin this file as active chat context">📌 Context</button>
+            <button class="btn-icon" id="art-review-btn" type="button" style="display:none" title="Have a second AI model audit the code in this file">🛡 Check</button>
+            <button class="btn-icon" id="art-diff-btn" type="button" style="display:none" title="Show Git diff for this file">± Diff</button>
+            <button class="btn-icon" id="art-edit-btn" type="button" title="Edit raw Markdown">✎</button>
+            <button class="btn-icon" id="art-save-btn" type="button" style="display:none">💾 Save</button>
+            <button class="btn-icon" id="art-copy-btn" type="button" title="Copy entire file">Copy</button>
+            <a class="btn-icon" id="art-obs-link" href="#" target="_blank" rel="noopener" title="Open in Obsidian">Obsidian</a>
+          </div>
+        </div>
+        <div class="art-related-bar" id="art-related-bar" style="display:none"></div>
+        <div class="art-body" id="art-body"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- ⌘K Search Modal -->
+  <div class="modal-overlay" id="search-modal">
+    <div class="cmd-modal">
+      <input class="cmd-input" id="search-input" type="text" placeholder="Search chats or open a workspace file…" autocomplete="off" />
+      <div class="cmd-results" id="search-results"></div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-overlay" id="settings-modal">
+    <div class="settings-modal">
+      <div class="settings-head">
+        <h3>⚙ Settings</h3>
+        <button class="btn-icon" id="settings-close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="settings-body">
+        <section class="settings-sec">
+          <div class="sec-head-row quota-head-row">
+            <h4>🔗 Connected Services</h4>
+            <button type="button" class="btn-icon quota-refresh-btn" id="btn-integ-refresh" title="Re-scan services and CLIs">↻ Re-check</button>
+          </div>
+          <div class="integrations-list" id="set-integrations"></div>
+        </section>
+
+        <section class="settings-sec">
+          <div class="sec-head-row quota-head-row">
+            <h4>📊 Usage &amp; Quota</h4>
+            <button type="button" class="btn-icon quota-refresh-btn" id="btn-quota-refresh" title="Refresh live quota">↻ Refresh</button>
+          </div>
+          <div id="set-quota-body" class="quota-body">
+            <div class="set-sub">Loading quota…</div>
+          </div>
+        </section>
+
+        <section class="settings-sec">
+          <div class="sec-head-row">
+            <h4>🛡 AI Code Guard</h4>
+            <span class="info-tip" tabindex="0" aria-label="What do the reviewers check?">?
+              <span class="info-popover">
+                <strong>What reviewers inspect before you copy-paste:</strong>
+                <ul>
+                  <li><b>Destructive actions:</b> <code>rm -rf</code>, <code>dd</code>, <code>mkfs</code>, <code>zpool destroy</code>, <code>DROP</code>, force-push.</li>
+                  <li><b>Malicious intent &amp; prompt injection:</b> hidden steering instructions, <code>curl | bash</code>, unverified downloads.</li>
+                  <li><b>Secrets &amp; exposure:</b> plaintext keys/passwords in shell history, <code>chmod 777</code>, unnecessary <code>sudo</code>, accidental public ports, disabled TLS/firewall.</li>
+                  <li><b>Bugs &amp; mismatches:</b> dangerous typos or commands that deviate from what the agent described.</li>
+                </ul>
+                <span class="info-foot">Reviewers run read-only with no tools or write access.</span>
+              </span>
+            </span>
+          </div>
+          <label class="set-row set-toggle">
+            <div>
+              <div class="set-label">Auto-review code</div>
+              <div class="set-sub">Run automatically on code blocks and copy-paste snippets.</div>
+            </div>
+            <input type="checkbox" id="set-review-auto" />
+          </label>
+          <div class="set-block">
+            <div class="set-label-row">
+              <span class="set-label">Reviewers</span>
+              <span class="reviewer-count-pill" id="set-reviewer-count-pill"></span>
+            </div>
+            <div class="model-checks" id="set-review-models">
+              <label class="model-check"><input type="checkbox" value="claude" /> <span class="dot claude"></span>Claude</label>
+              <label class="model-check"><input type="checkbox" value="codex" /> <span class="dot codex"></span>Codex (GPT)</label>
+              <label class="model-check"><input type="checkbox" value="gemini" /> <span class="dot gemini"></span>Gemini</label>
+            </div>
+            <div class="set-sub" id="set-reviewer-summary"></div>
+          </div>
+        </section>
+
+        <section class="settings-sec">
+          <h4>🔒 Execution Mode</h4>
+          <div class="set-row">
+            <div>
+              <div class="set-label">Agent permissions</div>
+              <div class="set-sub" id="set-perm-desc">Control how much freedom CLI agents have on your machine.</div>
+            </div>
+            <div class="seg-group" id="set-perm-mode">
+              <button type="button" class="seg-btn" data-mode="readonly">Read-only</button>
+              <button type="button" class="seg-btn" data-mode="guarded">Plan first</button>
+              <button type="button" class="seg-btn" data-mode="workspace">Autonomous</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="settings-sec">
+          <h4>✍️ Response Style</h4>
+          <div class="set-row">
+            <div>
+              <div class="set-label">Default verbosity</div>
+              <div class="set-sub" id="set-verbosity-desc">Short, direct answers (3–6 lines). Use 📖 Explain more below a reply for details.</div>
+            </div>
+            <div class="seg-group" id="set-verbosity-mode">
+              <button type="button" class="seg-btn" data-verbosity="concise">⚡ Concise</button>
+              <button type="button" class="seg-btn" data-verbosity="normal">Normal</button>
+              <button type="button" class="seg-btn" data-verbosity="detailed">📖 Deep</button>
+            </div>
+          </div>
+          <label class="set-row set-toggle">
+            <div>
+              <div class="set-label">AI follow-up suggestions</div>
+              <div class="set-sub">Generates 2–3 follow-up chips after each reply (uses 1 extra lightweight call per turn).</div>
+            </div>
+            <input type="checkbox" id="set-suggestions-enabled" />
+          </label>
+          <label class="set-row set-toggle">
+            <div>
+              <div class="set-label">Desktop notifications</div>
+              <div class="set-sub">Show a browser notification when a reply completes while the tab is in the background.</div>
+            </div>
+            <input type="checkbox" id="set-notify-enabled" />
+          </label>
+        </section>
+
+        <section class="settings-sec" id="settings-sec-byom">
+          <h4>🔌 Bring Your Own Model (BYOM)</h4>
+          <div class="set-sub">Add any OpenAI-compatible API (Ollama, LM Studio, OpenRouter, OpenAI, Groq). Works for both chatting and AI Code Guard.</div>
+          <div class="byom-list" id="byom-list"></div>
+          <div class="byom-presets">
+            <button type="button" class="byom-quick" data-preset="ollama">+ Ollama preset</button>
+            <button type="button" class="byom-quick" data-preset="openrouter">+ OpenRouter preset</button>
+          </div>
+          <div class="byom-form">
+            <input type="text" id="byom-label" placeholder="Name (e.g. Ollama Qwen)" />
+            <input type="text" id="byom-url" placeholder="Base URL (e.g. http://127.0.0.1:11434/v1)" />
+            <input type="text" id="byom-model" placeholder="Model ID (e.g. qwen2.5-coder:14b)" />
+            <input type="password" id="byom-key" placeholder="API key (optional, leave empty for local Ollama)" />
+            <button type="button" class="btn-icon byom-add-btn" id="btn-byom-add">+ Add model</button>
+          </div>
+        </section>
+
+        <section class="settings-sec">
+          <h4>🎨 Theme & Colors</h4>
+          <div class="theme-presets" id="theme-presets"></div>
+          <div class="color-grid" id="color-grid">
+            <label class="color-item"><span>Accent</span><input type="color" data-var="--accent" /></label>
+            <label class="color-item"><span>Background</span><input type="color" data-var="--bg" /></label>
+            <label class="color-item"><span>Sidebar / panels</span><input type="color" data-var="--bg-elev" /></label>
+            <label class="color-item"><span>Your messages</span><input type="color" data-var="--user-bg" /></label>
+            <label class="color-item"><span>Code blocks</span><input type="color" data-var="--code-bg" /></label>
+            <label class="color-item"><span>Text</span><input type="color" data-var="--text" /></label>
+          </div>
+          <div class="settings-foot">
+            <button class="btn-icon" id="btn-theme-reset" type="button">↺ Reset to default</button>
+          </div>
+        </section>
+
+        <section class="settings-sec" id="settings-sec-install">
+          <h4>📲 Install KRANG as app</h4>
+          <div class="set-sub">Open this address on the device where you want KRANG as an app:</div>
+          <div class="share-url-row install-origin-row">
+            <code class="install-origin" id="install-origin-url">this address</code>
+            <button type="button" class="btn-icon" id="btn-copy-install-url">Copy URL</button>
+          </div>
+          <div class="set-sub">Then follow the steps for your browser below. You get a full-screen window with its own icon. Installing needs HTTPS (or <code>localhost</code>); over plain HTTP you only get a bookmark-style shortcut.</div>
+          <div class="install-warn" id="install-insecure-warn" hidden>This page is not served over HTTPS, so browsers will not install it as an app. Open KRANG via its HTTPS address first.</div>
+          <div class="install-installed" id="install-already" hidden>✓ You are already using KRANG as an installed app.</div>
+          <div class="seg-group install-tabs" role="tablist" aria-label="Install platform">
+            <button type="button" class="seg-btn active" role="tab" id="install-tab-computer" data-install-tab="computer" aria-selected="true" aria-controls="install-panel-computer">💻 Computer</button>
+            <button type="button" class="seg-btn" role="tab" id="install-tab-mobile" data-install-tab="mobile" aria-selected="false" aria-controls="install-panel-mobile" tabindex="-1">📱 Mobile</button>
+          </div>
+          <div class="install-panel" id="install-panel-computer" role="tabpanel" aria-labelledby="install-tab-computer">
+            <dl class="install-list">
+              <dt>Chrome <span class="install-os">Windows · macOS · Linux · ChromeOS</span></dt>
+              <dd>Menu <strong>⋮</strong> → <strong>Cast, save and share</strong> → <strong>Install page as app…</strong> (older versions: <strong>Install KRANG…</strong>). Then open it from the Start menu, Dock/Launchpad or app launcher.</dd>
+              <dt>Edge <span class="install-os">Windows · macOS · Linux</span></dt>
+              <dd>Menu <strong>⋯</strong> → <strong>Apps</strong> → <strong>Install this site as an app</strong>. On Windows you can pin it to the taskbar or Start afterwards.</dd>
+              <dt>Brave <span class="install-os">Windows · macOS · Linux</span></dt>
+              <dd>Same as Chrome: menu <strong>☰</strong> → <strong>Cast, save and share</strong> (or <strong>Save and share</strong>) → <strong>Install page as app…</strong>.</dd>
+              <dt>Safari <span class="install-os">macOS only</span></dt>
+              <dd>macOS Sonoma (Safari 17) or later: <strong>File</strong> → <strong>Add to Dock…</strong> (or the Share button → <strong>Add to Dock</strong>). Older macOS versions cannot install web apps.</dd>
+              <dt>Firefox <span class="install-os">Windows only</span></dt>
+              <dd>Firefox 143 or later on Windows: click the web-app icon in the address bar → <strong>Add to taskbar</strong>. Microsoft Store installs need Firefox 150+. Firefox on macOS and Linux cannot install web apps: use Chrome, Edge, Brave or Safari there.</dd>
+            </dl>
+          </div>
+          <div class="install-panel" id="install-panel-mobile" role="tabpanel" aria-labelledby="install-tab-mobile" hidden>
+            <dl class="install-list">
+              <dt>iPhone / iPad · Safari</dt>
+              <dd>Share button <strong>⬆︎</strong> → <strong>Add to Home Screen</strong> → keep <em>Open as Web App</em> on → <strong>Add</strong>.</dd>
+              <dt>iPhone / iPad · Chrome, Edge, Firefox, Brave</dt>
+              <dd>iOS/iPadOS 16.4 or later: the browser's Share button (in or next to the address bar) → <strong>Add to Home Screen</strong>. On older iOS versions only Safari can do this.</dd>
+              <dt>Android · Chrome</dt>
+              <dd>Menu <strong>⋮</strong> → <strong>Add to Home screen</strong> → <strong>Install</strong> (some versions say <strong>Install app</strong> directly).</dd>
+              <dt>Android · Edge</dt>
+              <dd>Menu <strong>⋯</strong> → <strong>Add to phone</strong> (or <strong>Install app</strong>).</dd>
+              <dt>Android · Brave</dt>
+              <dd>Menu <strong>⋮</strong> → <strong>Add to Home screen</strong> / <strong>Install app</strong>.</dd>
+              <dt>Android · Firefox</dt>
+              <dd>Menu <strong>⋮</strong> → <strong>Add app to Home screen</strong> (older versions: <strong>Install</strong>).</dd>
+              <dt>Android · Samsung Internet</dt>
+              <dd>Menu <strong>☰</strong> → <strong>Add page to</strong> → <strong>Home screen</strong>.</dd>
+            </dl>
+          </div>
+        </section>
+
+        <section class="settings-sec" id="settings-sec-share">
+          <h4>📤 Share to KRANG</h4>
+          <div class="set-sub">Send screenshots, photos, PDFs, links and text from your phone's Share Sheet straight into KRANG. Works separately from installing the app.</div>
+          <div class="share-url-row">
+            <code id="share-endpoint-url">/api/share</code>
+            <button type="button" class="btn-icon" id="btn-copy-share-url">Copy URL</button>
+          </div>
+          <div class="set-sub share-steps-head">iPhone / iPad (Apple Shortcuts):</div>
+          <ol class="share-steps">
+            <li>Open Apple <strong>Shortcuts</strong> → <strong>+</strong> → tap the <strong>ⓘ</strong> button at the bottom of the editor (on some iOS versions: the shortcut's name at the top) → <strong>Details</strong> → turn on <em>Show in Share Sheet</em>. A line <em>"Receive … input from Share Sheet"</em> then appears at the top: set it to Images, Files, URLs and Text.</li>
+            <li>Optional: add <strong>Ask for Input</strong> (Text, prompt: <em>"Note for Krang (optional)"</em>).</li>
+            <li>Add <strong>Get Contents of URL</strong> → paste the URL above → Method <strong>POST</strong> → Request Body <strong>Form</strong> → add field <code>file</code> (type File = <em>Shortcut Input</em>) and <code>text</code> (type Text = <em>Provided Input</em>).</li>
+            <li>Optional: add <strong>Get Dictionary Value</strong> for key <code>url</code> → <strong>Open URLs</strong>. Note: this opens your default browser, not the installed KRANG app; leave it out if you'd rather open KRANG from the home screen yourself.</li>
+          </ol>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Delete Modal -->
+  <div class="modal-overlay" id="confirm-delete-modal">
+    <div class="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+      <div class="confirm-head">
+        <h3 id="confirm-delete-title">Delete chat?</h3>
+        <button class="btn-icon" id="confirm-delete-close" type="button" title="Close">✕</button>
+      </div>
+      <div class="confirm-body">
+        <p class="confirm-text">Are you sure you want to permanently delete <strong id="confirm-delete-name"></strong>? This cannot be undone.</p>
+        <p class="confirm-warn" id="confirm-delete-warn" style="display:none"></p>
+      </div>
+      <div class="confirm-actions">
+        <button class="btn-icon" id="confirm-delete-cancel" type="button">Cancel</button>
+        <button class="btn-danger" id="confirm-delete-ok" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="backdrop" id="backdrop"></div>
+  <div class="drop-overlay" id="drop-overlay">
+    <div class="drop-box">
+      <h3>Drop to attach</h3>
+      <p>Screenshots, PDFs, or log files will be attached to your message.</p>
+    </div>
+  </div>
+  <div class="lightbox" id="lightbox">
+    <img id="lightbox-img" alt="Preview" />
+  </div>
+
+  <!-- First-run Onboarding Modal -->
+  <div class="modal-overlay" id="onboarding-modal">
+    <div class="onb-modal" role="dialog" aria-modal="true" aria-labelledby="onb-title">
+      <div class="onb-head">
+        <div class="onb-brand">
+          <img src="/static/krang-logo.svg?v=12" alt="Krang" />
+          <div>
+            <h3 id="onb-title">Welcome to <span class="wordmark">Krang</span></h3>
+            <div class="set-sub">Humans in Control — quick 30-second setup</div>
+          </div>
+        </div>
+        <button class="btn-icon" id="onb-close-btn" type="button" title="Close">✕</button>
+      </div>
+      <div class="onb-body">
+        <div class="onb-step">
+          <label class="integ-field">
+            <span>Workspace folder (notes, Obsidian vault, or repo)</span>
+            <input type="text" id="onb-workspace" placeholder="~/notes" />
+          </label>
+          <div class="onb-two-col">
+            <label class="integ-field">
+              <span>Snippets folder (optional)</span>
+              <input type="text" id="onb-snippets" placeholder="snippets" />
+            </label>
+            <label class="integ-field">
+              <span>Obsidian vault name (optional)</span>
+              <input type="text" id="onb-obsidian" placeholder="notes" />
+            </label>
+          </div>
+        </div>
+
+        <div class="onb-step">
+          <div class="set-label">Detected AI engines</div>
+          <div class="onb-engines" id="onb-engines"></div>
+          <div class="set-sub">You can add local Ollama or OpenAI-compatible APIs anytime in <strong>⚙ Settings → BYOM</strong>.</div>
+        </div>
+
+        <div class="onb-step">
+          <div class="set-label">Execution Mode</div>
+          <div class="seg-group" id="onb-perm-mode">
+            <button type="button" class="seg-btn" data-mode="readonly">Read-only</button>
+            <button type="button" class="seg-btn" data-mode="guarded">Plan first</button>
+            <button type="button" class="seg-btn" data-mode="workspace">Autonomous</button>
+          </div>
+          <div class="set-sub" id="onb-perm-desc"></div>
+        </div>
+
+        <div class="integ-msg" id="onb-msg"></div>
+      </div>
+      <div class="onb-foot">
+        <button class="btn-icon" id="onb-skip-btn" type="button">Skip for now</button>
+        <button class="btn-primary" id="onb-save-btn" type="button">Save &amp; start Krang →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Token Login Modal (shown only when KRANG_TOKEN / api_token is enabled) -->
+  <div class="modal-overlay" id="auth-modal">
+    <div class="confirm-modal auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+      <div class="confirm-head">
+        <h3 id="auth-title">🔒 Krang Access Token</h3>
+      </div>
+      <div class="confirm-body">
+        <p class="confirm-text">Enter the server access token (<code>KRANG_TOKEN</code>) to unlock this browser session.</p>
+        <input type="password" class="auth-input" id="auth-token-input" placeholder="Paste access token…" autocomplete="current-password" />
+        <div class="integ-msg" id="auth-msg"></div>
+      </div>
+      <div class="confirm-actions">
+        <button class="btn-primary" id="auth-submit-btn" type="button">Unlock</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="limits-popover" id="limits-popover" aria-hidden="true"></div>
+  <script src="/static/js/core.js?v=71"></script>
+  <script src="/static/js/markdown.js?v=72"></script>
+  <script src="/static/js/sidebar.js?v=73"></script>
+  <script src="/static/js/review.js?v=72"></script>
+  <script src="/static/js/settings.js?v=77"></script>
+  <script src="/static/js/messages.js?v=72"></script>
+  <script src="/static/js/artifact.js?v=73"></script>
+  <script src="/static/js/conversations.js?v=72"></script>
+  <script src="/static/js/playbooks.js?v=72"></script>
+  <script src="/static/js/stream.js?v=73"></script>
+  <script src="/static/app.js?v=72"></script>
+</body>
+</html>

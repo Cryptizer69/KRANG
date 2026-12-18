@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Python syntax check
+        run: python3 -m py_compile server.py krang/*.py
+      - name: Run unit and HTTP smoke tests
+        run: python3 -m unittest discover -s tests -v
+      - name: JavaScript syntax check
+        run: |
+          for f in static/app.js static/js/*.js; do node --check "$f"; done
+      - name: Installer shell syntax check
+        run: bash -n install.sh

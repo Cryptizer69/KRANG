@@ -1,0 +1,19 @@
+[Unit]
+Description=Krang — local AI agent cockpit
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/krang
+ExecStart=/usr/bin/python3 %h/krang/server.py
+Restart=on-failure
+RestartSec=3
+# Keep detached agent turn workers running across server restarts
+KillMode=process
+# Optional overrides:
+# Environment=KRANG_WORKSPACE=%h/notes
+# Environment=KRANG_PORT=6969
+# Environment=KRANG_TOKEN=change-me-to-a-long-random-string
+
+[Install]
+WantedBy=default.target

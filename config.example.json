@@ -1,0 +1,47 @@
+{
+  "app_name": "Krang",
+  "workspace": "~/notes",
+  "snippets_dir": "",
+  "playbooks_dir": "",
+  "obsidian_vault": "",
+  "first_turn_prefix": "",
+  "topics_mode": "auto",
+  "topics": [],
+  "topics_exclude": [
+    "Daily",
+    "Inbox",
+    "Clippings",
+    "Templates",
+    "Assets"
+  ],
+  "default_permission_mode": "workspace",
+  "extra_review_rules": "",
+  "api_token": "",
+  "allowed_hosts": [],
+  "topic_default_prompts": {},
+  "bind": "",
+  "port": 6969,
+  "extra_commands": [],
+  "local_agent": {
+    "provider": "ollama",
+    "model": ""
+  },
+  "byom_models": [
+    {
+      "id": "byom-ollama",
+      "label": "Ollama (Local)",
+      "base_url": "http://127.0.0.1:11434/v1",
+      "model": "qwen2.5-coder:14b",
+      "api_key_env": "",
+      "enabled": false
+    }
+  ],
+  "share_engines": [
+    "claude",
+    "codex",
+    "local",
+    "gemini"
+  ],
+  "share_models": {},
+  "share_prompt": ""
+}
